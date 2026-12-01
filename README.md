@@ -1,0 +1,71 @@
+# Concurrent URL Checker
+
+A concurrent URL health checker built using Go. It checks multiple URLs simultaneously using goroutines, channels, and a worker pool.
+
+## Features
+
+- Concurrent URL checking
+- Worker pool implementation
+- Goroutines and channels
+- HTTP request handling
+- Context-based timeout handling
+- Invalid URL and network error handling
+- Execution time measurement
+- Summary of UP, DOWN, and TIMEOUT URLs
+
+## Technologies Used
+
+- Go
+- Goroutines and Channels
+- HTTP Client
+- Context Package
+- Go Testing Package
+
+## Project Structure
+
+```text
+urlcheck/
+├── checker.go
+├── checker_test.go
+├── go.mod
+├── main.go
+├── urls.txt
+├── README.md
+└── .gitignore
+```
+
+## Run the Application
+
+```bash
+go run .
+```
+
+## Run Tests
+
+```bash
+go test -v ./...
+```
+
+## Run Race Detector
+
+```bash
+go test -race ./...
+```
+
+## Build
+
+```bash
+go build ./...
+```
+
+## Sample Output
+
+```text
+UP https://go.dev
+UP https://gobyexample.com
+UP https://google.com
+TIMEOUT https://pkg.go.dev
+
+Checked 5 URLs
+3 up | 1 down | 1 timed out
+```
