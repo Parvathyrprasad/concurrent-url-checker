@@ -34,10 +34,14 @@ urlcheck/
 └── .gitignore
 ```
 
+## Worker Count
+
+The application uses 3 workers by default. I chose this count to allow multiple URLs to be checked concurrently while keeping resource usage manageable. The worker count can also be customized using the `-workers` command-line flag.
+
 ## Run the Application
 
 ```bash
-go run .
+go run . -file=urls.txt -workers=3
 ```
 
 ## Run Tests
