@@ -73,3 +73,15 @@ TIMEOUT https://pkg.go.dev
 Checked 5 URLs
 3 up | 1 down | 1 timed out
 ```
+
+## Bonus Features
+
+- Benchmarking using Go's testing package.
+- Alternative concurrent URL checking using `errgroup.SetLimit`.
+- Graceful shutdown handling for Ctrl+C using `os/signal`.
+
+## Run Benchmark
+
+```bash
+go test -bench=BenchmarkRunWorkers -benchmem
+```

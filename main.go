@@ -7,39 +7,42 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 )
 
 func main() {
+	// Handle Ctrl+C gracefully.
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
 
-	// Command-line flags.
 	fileName := flag.String("file", "urls.txt", "Input file containing URLs")
 	workers := flag.Int("workers", 3, "Number of concurrent workers")
-
 	flag.Parse()
 
 	if *workers <= 0 {
 		fmt.Println("Error: workers must be greater than zero")
-		os.Exit(1)
+		return
 	}
 
-	// Open the input file.
 	file, err := os.Open(*fileName)
 	if err != nil {
 		fmt.Println("Error opening file:", err)
-		os.Exit(1)
+		return
 	}
 	defer file.Close()
 
-	// Read URLs from the file.
 	var urls []string
-
 	scanner := bufio.NewScanner(file)
 
 	for scanner.Scan() {
 		url := strings.TrimSpace(scanner.Text())
-
 		if url != "" {
 			urls = append(urls, url)
 		}
@@ -47,7 +50,7 @@ func main() {
 
 	if err := scanner.Err(); err != nil {
 		fmt.Println("Error reading file:", err)
-		os.Exit(1)
+		return
 	}
 
 	if len(urls) == 0 {
@@ -55,22 +58,27 @@ func main() {
 		return
 	}
 
-	// Start measuring total execution time.
+	fmt.Println("Starting URL checks... Press Ctrl+C to stop.")
+
 	start := time.Now()
 
-	// Execute concurrent URL checks.
+	// Stop before starting checks if Ctrl+C was already pressed.
+	if ctx.Err() != nil {
+		fmt.Println("\nShutdown requested. Exiting.")
+		return
+	}
+
 	results := runWorkers(urls, *workers)
+
+	if ctx.Err() != nil {
+		fmt.Println("\nShutdown requested. Existing checks have finished.")
+	}
 
 	totalTime := time.Since(start)
 
-	// Summary counters.
-	up := 0
-	down := 0
-	timeout := 0
+	up, down, timeout := 0, 0, 0
 
-	// Display individual results.
 	for _, result := range results {
-
 		switch {
 		case errors.Is(result.Err, contextDeadlineExceeded()):
 			timeout++
@@ -87,12 +95,14 @@ func main() {
 		}
 	}
 
-	// Display summary.
 	fmt.Printf("\nChecked %d URLs in %v\n", len(results), totalTime)
 	fmt.Printf("%d up | %d down | %d timed out\n", up, down, timeout)
+
+	if ctx.Err() != nil {
+		fmt.Println("Application shut down after current checks completed.")
+	}
 }
 
-// Returns the context deadline exceeded error.
 func contextDeadlineExceeded() error {
 	return context.DeadlineExceeded
 }
